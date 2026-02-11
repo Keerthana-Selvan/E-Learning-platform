@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>E-Learn Pro</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: #f3f4f6;
+}
+
+header {
+    background: #111827;
+    color: white;
+    padding: 15px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+nav a {
+    color: white;
+    margin-left: 20px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.container {
+    padding: 30px;
+}
+
+.card {
+    background: white;
+    padding: 15px;
+    border-radius: 10px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    margin-bottom: 20px;
+}
+
+button {
+    background: #2563eb;
+    color: white;
+    border: none;
+    padding: 8px 15px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+input {
+    padding: 8px;
+    width: 300px;
+    margin-bottom: 20px;
+}
+
+video {
+    width: 100%;
+    border-radius: 10px;
+    margin-top: 15px;
+}
+
+.hidden {
+    display: none;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h2>E-Learn Pro</h2>
+    <nav>
+        <a onclick="showPage('home')">Home</a>
+        <a onclick="showPage('history')">History</a>
+        <a onclick="showPage('profile')">Profile</a>
+        <a onclick="showPage('settings')">Settings</a>
+    </nav>
+</header>
+
+<div class="container">
+
+<!-- HOME PAGE -->
+<div id="homePage">
+    <h2>Explore Courses</h2>
+    <input type="text" id="searchBar" placeholder="Search courses..." onkeyup="searchCourses()">
+    <div id="courseList"></div>
+</div>
+
+<!-- VIDEO PLAYER PAGE -->
+<div id="videoPage" class="hidden">
+    <button onclick="showPage('home')">⬅ Back</button>
+    <h2 id="videoTitle"></h2>
+    <video id="videoPlayer" controls></video>
+    <p id="progressInfo"></p>
+</div>
+
+<!-- HISTORY PAGE -->
+<div id="historyPage" class="hidden">
+    <h2>Watch History</h2>
+    <div id="historyList"></div>
+</div>
+
+<!-- PROFILE PAGE -->
+<div id="profilePage" class="hidden">
+    <h2>Profile</h2>
+    <div class="card">
+        <p><strong>Name:</strong> Student Demo</p>
+        <p><strong>Email:</strong> student@example.com</p>
+        <p><strong>Courses Enrolled:</strong> 5</p>
+    </div>
+</div>
+
+<!-- SETTINGS PAGE -->
+<div id="settingsPage" class="hidden">
+    <h2>Settings</h2>
+    <div class="card">
+        <p>Dark Mode</p>
+        <button onclick="toggleDarkMode()">Toggle Theme</button>
+    </div>
+</div>
+
+</div>
+
+<script>
+
+const userId = "student1";
+
+const videos = [
+    { id: 1, title: "HTML Basics", url: "https://www.w3schools.com/html/mov_bbb.mp4" },
+    { id: 2, title: "CSS Fundamentals", url: "https://www.w3schools.com/html/movie.mp4" },
+    { id: 3, title: "JavaScript Intro", url: "https://www.w3schools.com/html/mov_bbb.mp4" },
+    { id: 4, title: "Database Basics", url: "https://www.w3schools.com/html/movie.mp4" },
+    { id: 5, title: "System Design Basics", url: "https://www.w3schools.com/html/mov_bbb.mp4" }
+];
+
+function showPage(page) {
+    document.getElementById("homePage").classList.add("hidden");
+    document.getElementById("videoPage").classList.add("hidden");
+    document.getElementById("historyPage").classList.add("hidden");
+    document.getElementById("profilePage").classList.add("hidden");
+    document.getElementById("settingsPage").classList.add("hidden");
+
+    if (page === "home") document.getElementById("homePage").classList.remove("hidden");
+    if (page === "history") {
+        document.getElementById("historyPage").classList.remove("hidden");
+        loadHistory();
+    }
+    if (page === "profile") document.getElementById("profilePage").classList.remove("hidden");
+    if (page === "settings") document.getElementById("settingsPage").classList.remove("hidden");
+}
+
+function loadCourses() {
+    const list = document.getElementById("courseList");
+    list.innerHTML = "";
+    videos.forEach(video => {
+        list.innerHTML += `
+            <div class="card">
+                <h3>${video.title}</h3>
+                <button onclick="playVideo(${video.id})">Watch</button>
+            </div>
+        `;
+    });
+}
+
+function playVideo(id) {
+    const video = videos.find(v => v.id === id);
+    showPage("videoPage");
+
+    const player = document.getElementById("videoPlayer");
+    const title = document.getElementById("videoTitle");
+    const progressInfo = document.getElementById("progressInfo");
+
+    title.innerText = video.title;
+    player.src = video.url;
+
+    const savedTime = localStorage.getItem(userId + "_video_" + id);
+
+    player.onloadedmetadata = () => {
+        if (savedTime) {
+            player.currentTime = savedTime;
+            progressInfo.innerText = "Resumed from " + formatTime(savedTime);
+        } else {
+            progressInfo.innerText = "Starting from beginning";
+        }
+    };
+
+    player.ontimeupdate = () => {
+        localStorage.setItem(userId + "_video_" + id, player.currentTime);
+        localStorage.setItem(userId + "_history_" + id, video.title);
+    };
+}
+
+function loadHistory() {
+    const historyList = document.getElementById("historyList");
+    historyList.innerHTML = "";
+
+    videos.forEach(video => {
+        if (localStorage.getItem(userId + "_history_" + video.id)) {
+            historyList.innerHTML += `
+                <div class="card">
+                    <h3>${video.title}</h3>
+                    <button onclick="playVideo(${video.id})">Continue Watching</button>
+                </div>
+            `;
+        }
+    });
+}
+
+function searchCourses() {
+    const value = document.getElementById("searchBar").value.toLowerCase();
+    const list = document.getElementById("courseList");
+    list.innerHTML = "";
+
+    videos
+        .filter(video => video.title.toLowerCase().includes(value))
+        .forEach(video => {
+            list.innerHTML += `
+                <div class="card">
+                    <h3>${video.title}</h3>
+                    <button onclick="playVideo(${video.id})">Watch</button>
+                </div>
+            `;
+        });
+}
+
+function toggleDarkMode() {
+    document.body.style.background =
+        document.body.style.background === "black" ? "#f3f4f6" : "black";
+}
+
+function formatTime(seconds) {
+    seconds = Math.floor(seconds);
+    let minutes = Math.floor(seconds / 60);
+    let remaining = seconds % 60;
+    return minutes + "m " + remaining + "s";
+}
+
+loadCourses();
+
+</script>
+
+</body>
+</html>
